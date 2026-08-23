@@ -59,6 +59,16 @@ python -m markaz \
 - No automatic content detection
 - Manual time range specification required
 
+## Markaz Media Engine — Phase 3A (Storage Abstraction)
+
+### Why Storage is Separated from Media Processing
+To ensure the core video processing engine remains decoupled from external networks and cloud systems, a storage abstraction model is introduced. The media-processing pipeline operates purely on local files, whereas storage and loading tasks are delegated to replaceable adapters. This architecture enables local-only workflow profiles and seamless future integration of remote cloud files (e.g., Google Drive) without altering core video rendering code.
+
+### Decoupled Storage Capabilities
+- **StorageProvider (ABC Interface)**: Defines abstract definitions for clean decoupled file listing, local-downloads, remote-uploads, and existence checks.
+- **LocalStorage Adapter**: Concrete implementation of the StorageProvider that translates storage queries into safe filesystem copy actions using `pathlib` and `shutil`.
+- **Google Drive Integration Status**: Workflows are fully decoupled internally, but third-party cloud APIs (Google Drive, YouTube, Instagram) and automation configurations are **NOT** yet implemented.
+
 ## Directory Structure
 - `markaz/` - Main module with clip extraction, rendering, and workflow
 - `tests/` - Unit tests for Markaz functionality
