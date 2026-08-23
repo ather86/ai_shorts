@@ -1,0 +1,3 @@
+Hi, this is Elena.
+Your AI Shorts pipeline is ready.
+Now we can generate voice and video automatically.
