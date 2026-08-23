@@ -2,12 +2,13 @@
 
 This repository contains tools for generating AI-powered short-form videos.
 
-## Markaz Media Engine — Phase 1
+## Markaz Media Engine — Phase 1 & 2
 
 ### Why This Module Exists
 The Markaz Media Engine provides a deterministic, isolated foundation for extracting and reframing long-form Markaz videos into 9:16 vertical shorts. This enables automated content repurposing without requiring external services or authentication.
 
-### Current Capability
+### Current Capability (Phase 1 & 2)
+- **Source Inspection**: Native JSON-based metadata probing via `ffprobe` mapping codec properties, aspect ratios, durations, has_audio streams, and framerates.
 - **Extract Video Segments**: Deterministically slices long-form video files by start offsets and durations.
 - **Cover + Crop Vertical Reframing**: Automatically scales input video (landscape or portrait) until it fully covers a 1080x1920 viewport without distortion, scaling, or stretching. It cuts excess canvas using focal adjustments. No black borders are introduced.
 - **Focal Crop Alignment (`--position` / `-p`)**: Supports targeting cropped focal positions:
@@ -35,17 +36,24 @@ ffmpeg -version
 If not installed, download from https://ffmpeg.org and add to your system PATH.
 
 ### Example CLI Usage
+
+#### A. Video Inspection Command
+```bash
+python -m markaz --inspect --input "input.mp4"
+```
+
+#### B. Production Short Generation Command
 ```bash
 python -m markaz \
-  --input "source_16_9.mp4" \
-  --output "result_short.mp4" \
+  --input "input.mp4" \
+  --output "output_short.mp4" \
   --start 10 \
   --duration 15 \
   --position center \
   --overwrite
 ```
 
-### Limitations (Phase 1)
+### Limitations (Phase 2)
 - No Google Drive, YouTube, Instagram, or MCP integration
 - No authentication systems
 - No automatic content detection
