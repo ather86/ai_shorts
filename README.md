@@ -69,6 +69,17 @@ To ensure the core video processing engine remains decoupled from external netwo
 - **LocalStorage Adapter**: Concrete implementation of the StorageProvider that translates storage queries into safe filesystem copy actions using `pathlib` and `shutil`.
 - **Google Drive Integration Status**: Workflows are fully decoupled internally, but third-party cloud APIs (Google Drive, YouTube, Instagram) and automation configurations are **NOT** yet implemented.
 
+## Markaz Media Engine — Phase 3B (Google Drive Orchestration)
+
+### Staging Agent Delegation Protocol
+To maintain total network decentralization and security, Phase 3B establishes a secure staging orchestration boundary between Google Drive and Markaz. The design is completely client/agent-driven. **No credentials, OAuth JSON sheets, client secrets, access tokens, or API keys reside inside our repository.** 
+
+### Implementation Boundary Workflow
+1. **Composio (Cloud Movement)**: The calling orchestrator agent uses Composio's verified Google Drive tools (`GOOGLEDRIVE_DOWNLOAD_FILE`) to fetch file data and stream the S3 temporary artifact URL link.
+2. **MarkazOrchestrator**: Consumes the S3 download stream promptly, stages the asset within a secure local scratch system directory, and delegates rendering straight to the deterministic `create_production_short` pipeline.
+3. **Composio (Resumable Push)**: For files exceeding 5MB, the agent uploads the generated vertical MP4 using the `GOOGLEDRIVE_RESUMABLE_UPLOAD` tool (configuring chunks in valid multiples of 256 KB). For smaller files under 5MB, the standard upload is supported.
+4. **Validation Verification**: Asserts that file existence matches expectations on remote servers via metadata verification queries (`GOOGLEDRIVE_GET_FILE_METADATA`).
+
 ## Directory Structure
 - `markaz/` - Main module with clip extraction, rendering, and workflow
 - `tests/` - Unit tests for Markaz functionality
