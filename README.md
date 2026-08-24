@@ -80,9 +80,42 @@ To maintain total network decentralization and security, Phase 3B establishes a 
 3. **Composio (Resumable Push)**: For files exceeding 5MB, the agent uploads the generated vertical MP4 using the `GOOGLEDRIVE_RESUMABLE_UPLOAD` tool (configuring chunks in valid multiples of 256 KB). For smaller files under 5MB, the standard upload is supported.
 4. **Validation Verification**: Asserts that file existence matches expectations on remote servers via metadata verification queries (`GOOGLEDRIVE_GET_FILE_METADATA`).
 
+## Markaz Media Engine — Phase 4A (YouTube Content Intelligence)
+
+### Purpose of YouTube Content Intelligence
+To guide the selection of vertical Shorts clips in Phase 4B, Phase 4A introduces a dedicated, read-only content intelligence layer. By analyzing existing Markaz YouTube channel performance metrics (focusing on high-performing titles like "Tera Hi Raha" vs "Dilon Mein Khwab Jage" and the remaining catalog), managers can extract proven patterns of success.
+
+### Architecture & Key Principles
+1. **Read-Only / No Modification**: Under no circumstances does this module publish videos, edit playlists, or alter YouTube settings.
+2. **Decoupled Data Boundary (`YouTubeAnalyticsProvider`)**: All metric ingestion is represented as a clean Python `Protocol` interface. The implementation expects external clients inside the agent ecosystem (e.g., Composio) to inject real YouTube API payloads later. For now, an robust in-memory mock provider is supplied.
+3. **Deterministic & Offline-First**: Does not require any credentials, client secrets, developer API tokens, or external network calls.
+4. **Transparent Scoring Subsystem**:
+   - Compiles independent component scores (Packaging, Engagement, Viewer Response, and Discovery).
+   - Never substitutes missing data with "fictional estimates" or arbitary weights.
+   - If a metric is missing (e.g., CTR or retention percentage), that component score is excluded, and logged under `missing_metrics`.
+   - The score response includes complete explanations of the exact formulas and benchmarks used for derivation.
+5. **Confidence-Grounded Comparisons (`compare_videos`)**:
+   - Analyzes video databases to determine highest reach, CTR, watch time, retention, and interaction conversion.
+   - Refuses to report unproven causation (e.g., "Tera Hi Raha succeeded *because* of thumbnail color").
+   - Explicitly partitions observations using strict confidence thresholds:
+     - **Supported signals**: Directly verified and proven mathematically by the supplied metrics.
+     - **Possible signals**: Strongly suggested by public indices but technically unverified due to partially missing data fields.
+     - **Insufficient data**: Hypotheses that cannot be evaluated because vital metrics are completely unavailable.
+
+### Sub-Module Organization
+- [markaz/intelligence/models.py](markaz/intelligence/models.py) – Holds typed `dataclasses` representing YouTube statistics, snapshots, and report results.
+- [markaz/intelligence/scoring.py](markaz/intelligence/scoring.py) – Contains deterministic calculations for Packaging, Engagement, Viewer Response, and Discovery ratios.
+- [markaz/intelligence/analyzer.py](markaz/intelligence/analyzer.py) – Coordinates batch comparisons, handles confidence signal segmentation, and formats the final report.
+
+### Offline CLI Integration
+To display the comparison report, execute the following command in any terminal:
+```bash
+python -m markaz intelligence
+```
+
 ## Directory Structure
-- `markaz/` - Main module with clip extraction, rendering, and workflow
-- `tests/` - Unit tests for Markaz functionality
+- `markaz/` - Main module with clip extraction, rendering, workflow, and content intelligence
+- `tests/` - Unit tests for Markaz functionality and intelligence components
 - `make_short.py` - Existing script (unchanged)
 - `make_short_batch.py` - Existing script (unchanged)
 - `generate_hq.py` - Existing script (unchanged)

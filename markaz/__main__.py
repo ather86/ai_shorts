@@ -15,6 +15,19 @@ from markaz.workflow import WorkflowError, create_short
 
 def main() -> int:
     """CLI entry point."""
+    # Read-only Intelligence Subcommand Interceptor
+    if len(sys.argv) > 1 and sys.argv[1] == "intelligence":
+        print("MARKAZ CONTENT INTELLIGENCE")
+        print("============================")
+        print()
+        print("No live YouTube analytics provider is configured.")
+        print()
+        print("Phase 4A analysis engine is available, but real YouTube channel metrics")
+        print("must be supplied through a YouTubeAnalyticsProvider.")
+        print()
+        print("No synthetic metrics will be displayed.")
+        return 0
+
     parser = argparse.ArgumentParser(
         description="Markaz Media Engine - Phase 2 CLI tool for video inspection and vertical shorts."
     )
