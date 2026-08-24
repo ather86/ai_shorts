@@ -13,9 +13,14 @@ from markaz.intelligence.models import (
     ComparisonReport
 )
 from markaz.intelligence.scoring import calculate_video_scores
-from markaz.intelligence.analyzer import (
+from markaz.intelligence.provider import (
+    AnalyticsProviderError,
+    AnalyticsProviderNotConfiguredError,
+    AnalyticsProviderUnavailableError,
     YouTubeAnalyticsProvider,
     MockYouTubeAnalyticsProvider,
+)
+from markaz.intelligence.analyzer import (
     analyze_single_video,
     compare_videos,
     generate_human_readable_report
@@ -28,6 +33,9 @@ __all__ = [
     "AnalysisResult",
     "ComparisonReport",
     "calculate_video_scores",
+    "AnalyticsProviderError",
+    "AnalyticsProviderNotConfiguredError",
+    "AnalyticsProviderUnavailableError",
     "YouTubeAnalyticsProvider",
     "MockYouTubeAnalyticsProvider",
     "analyze_single_video",

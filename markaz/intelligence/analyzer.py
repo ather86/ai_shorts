@@ -5,7 +5,7 @@ and comparison analysis logic to compile structured ComparisonReports with confi
 """
 from __future__ import annotations
 
-from typing import Any, Optional, Protocol
+from typing import Any, Optional
 from markaz.intelligence.models import (
     VideoMetrics,
     ChannelSnapshot,
@@ -13,58 +13,10 @@ from markaz.intelligence.models import (
     ComparisonReport
 )
 from markaz.intelligence.scoring import calculate_video_scores
-
-
-class YouTubeAnalyticsProvider(Protocol):
-    """Protocol interface defining YouTube Analytics data ingestion.
-    
-    Provides a clean adapter decoupling raw API calls/integrations from 
-    the core deterministic analysis and scoring layers.
-    """
-    def get_channel_snapshot(self) -> ChannelSnapshot:
-        """Retrieve a high-level snapshot of the channel and its video metric indexes."""
-        ...
-
-    def get_video_metrics(self, video_id: str) -> Optional[VideoMetrics]:
-        """Fetch full analytics metrics for a specific video ID."""
-        ...
-
-    def get_video_metrics_batch(self, video_ids: list[str]) -> list[VideoMetrics]:
-        """Fetch metrics for a batch of video IDs."""
-        ...
-
-
-class MockYouTubeAnalyticsProvider:
-    """In-memory mock adapter satisfying YouTubeAnalyticsProvider protocol.
-    
-    Used for offline unit testing and running CLI analysis without external
-    network calls, credentials, or API tokens.
-    """
-    def __init__(self, snapshot: Optional[ChannelSnapshot] = None) -> None:
-        self.snapshot = snapshot
-
-    def get_channel_snapshot(self) -> ChannelSnapshot:
-        if self.snapshot is None:
-            raise ValueError("Mock provider was not initialized with a ChannelSnapshot.")
-        return self.snapshot
-
-    def get_video_metrics(self, video_id: str) -> Optional[VideoMetrics]:
-        if self.snapshot is None:
-            return None
-        for video in self.snapshot.videos:
-            if video.video_id == video_id:
-                return video
-        return None
-
-    def get_video_metrics_batch(self, video_ids: list[str]) -> list[VideoMetrics]:
-        if self.snapshot is None:
-            return []
-        matched = []
-        for vid in video_ids:
-            item = self.get_video_metrics(vid)
-            if item is not None:
-                matched.append(item)
-        return matched
+from markaz.intelligence.provider import (
+    YouTubeAnalyticsProvider,
+    MockYouTubeAnalyticsProvider,
+)
 
 
 def analyze_single_video(video: VideoMetrics) -> AnalysisResult:

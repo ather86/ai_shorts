@@ -113,6 +113,44 @@ To display the comparison report, execute the following command in any terminal:
 python -m markaz intelligence
 ```
 
+## Markaz Media Engine — Phase 4B (Analytics Provider Boundary)
+
+### Purpose of the Provider Boundary
+Phase 4B defines the clean protocol contract and failure semantics that separate external YouTube Analytics ingestion from the Phase 4A intelligence engine. 
+
+### Architecture & Contract Overview
+```
+                    External Analytics Source
+                              │
+                              ▼
+                  YouTubeAnalyticsProvider
+                         (Protocol)
+                              │
+                    normalized metrics
+                              │
+                              ▼
+                  Phase 4A Intelligence
+                  ┌─────────────────────┐
+                  │ models.py           │
+                  │ scoring.py          │
+                  │ analyzer.py         │
+                  └─────────────────────┘
+```
+
+- **Phase 4A**: Pure intelligence and analysis engine operating strictly on normalized `VideoMetrics` and `ChannelSnapshot` data structures.
+- **Phase 4B**: The `YouTubeAnalyticsProvider` contract ([markaz/intelligence/provider.py](markaz/intelligence/provider.py)) defining standard retrieval operations:
+  - `get_channel_snapshot() -> ChannelSnapshot`
+  - `get_video_metrics(video_id: str) -> Optional[VideoMetrics]`
+  - `get_video_metrics_batch(video_ids: list[str]) -> list[VideoMetrics]`
+- **Explicit Failure Semantics**:
+  - `AnalyticsProviderError`: Base exception for all provider operations.
+  - `AnalyticsProviderNotConfiguredError`: Raised when provider configuration is missing.
+  - `AnalyticsProviderUnavailableError`: Raised when the underlying service is unreachable.
+- **Current Integration Status**:
+  - Live YouTube/Composio integration is **NOT** implemented in this phase.
+  - **No credentials, OAuth tokens, API keys, HTTP clients, or network calls** exist in the repository.
+  - An offline, deterministic `MockYouTubeAnalyticsProvider` is provided for test verification.
+
 ## Directory Structure
 - `markaz/` - Main module with clip extraction, rendering, workflow, and content intelligence
 - `tests/` - Unit tests for Markaz functionality and intelligence components
