@@ -28,10 +28,7 @@ def calculate_video_scores(video: VideoMetrics) -> ScoreBreakdown:
                 "With zero impressions, packaging is ineffective at reaching any eyeballs."
             )
         else:
-            # Handle potential decimal ratio (e.g. 0.055) vs percentage (e.g. 5.5)
             ctr_pct = video.impressions_ctr
-            if ctr_pct <= 1.0 and ctr_pct > 0.0:
-                ctr_pct *= 100.0
             
             # Industry CTR benchmark: 10% is exceptionally strong (receives 100.0 score)
             score_val = min(100.0, ctr_pct * 10.0)
@@ -59,8 +56,6 @@ def calculate_video_scores(video: VideoMetrics) -> ScoreBreakdown:
     # Sub-component A: Average Percentage Viewed (APV)
     if video.average_percentage_viewed is not None:
         apv_pct = video.average_percentage_viewed
-        if apv_pct <= 1.0 and apv_pct > 0.0:
-            apv_pct *= 100.0
             
         # Benchmark thresholds: Shorts expect much higher retention (85% standard) than long-form (50% standard)
         benchmark_apv = 85.0 if video.is_short else 50.0

@@ -12,11 +12,15 @@ from markaz.intelligence.models import (
     AnalysisResult,
     ComparisonReport
 )
+from markaz.intelligence.models import RetentionPoint
 from markaz.intelligence.scoring import calculate_video_scores
 from markaz.intelligence.provider import (
+    AnalyticsQuery,
     AnalyticsProviderError,
     AnalyticsProviderNotConfiguredError,
     AnalyticsProviderUnavailableError,
+    MARKAZ_SHORT_MAX_DURATION_SECONDS,
+    classify_is_short,
     YouTubeAnalyticsProvider,
     MockYouTubeAnalyticsProvider,
 )
@@ -32,10 +36,14 @@ __all__ = [
     "ScoreBreakdown",
     "AnalysisResult",
     "ComparisonReport",
+    "RetentionPoint",
     "calculate_video_scores",
+    "AnalyticsQuery",
     "AnalyticsProviderError",
     "AnalyticsProviderNotConfiguredError",
     "AnalyticsProviderUnavailableError",
+    "MARKAZ_SHORT_MAX_DURATION_SECONDS",
+    "classify_is_short",
     "YouTubeAnalyticsProvider",
     "MockYouTubeAnalyticsProvider",
     "analyze_single_video",

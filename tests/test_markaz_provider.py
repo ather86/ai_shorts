@@ -7,7 +7,7 @@ All tests run completely offline with synthetic fixtures.
 from __future__ import annotations
 
 import unittest
-from datetime import datetime
+from datetime import date, datetime, timezone
 from typing import Optional
 
 from markaz.intelligence.models import ChannelSnapshot, VideoMetrics
@@ -15,8 +15,10 @@ from markaz.intelligence.provider import (
     AnalyticsProviderError,
     AnalyticsProviderNotConfiguredError,
     AnalyticsProviderUnavailableError,
+    AnalyticsQuery,
     MockYouTubeAnalyticsProvider,
     YouTubeAnalyticsProvider,
+    classify_is_short,
 )
 from markaz.intelligence.analyzer import analyze_single_video, compare_videos
 
@@ -49,7 +51,7 @@ def _create_synthetic_snapshot() -> ChannelSnapshot:
     v2 = _create_synthetic_video("vid_2", "Dilon Mein Khwab Jage - Track", 5000)
     v3 = _create_synthetic_video("vid_3", "Catalogue Piece", 1000)
     return ChannelSnapshot(
-        captured_at=datetime(2026, 8, 24),
+        captured_at=datetime(2026, 8, 24, tzinfo=timezone.utc),
         subscriber_count=3500,
         public_video_count=3,
         total_views=26000,
@@ -106,13 +108,74 @@ class TestYouTubeAnalyticsProviderContract(unittest.TestCase):
         self.assertIsNone(missing)
 
     def test_successful_multi_video_retrieval(self) -> None:
-        """Verify batch retrieval of video metrics."""
+        """Verify batch retrieval preserves order, omits missing IDs, and repeats duplicates."""
         snapshot = _create_synthetic_snapshot()
         provider = MockYouTubeAnalyticsProvider(snapshot)
 
-        videos = provider.get_video_metrics_batch(["vid_1", "vid_3", "vid_unknown"])
-        self.assertEqual(len(videos), 2)
-        self.assertEqual({v.video_id for v in videos}, {"vid_1", "vid_3"})
+        videos = provider.get_video_metrics_batch(["vid_3", "vid_unknown", "vid_1", "vid_3"])
+        self.assertEqual([v.video_id for v in videos], ["vid_3", "vid_1", "vid_3"])
+
+    def test_analytics_query_validation(self) -> None:
+        """Verify date-range requests distinguish scoped Analytics data from totals."""
+        query = AnalyticsQuery(date(2026, 1, 1), date(2026, 1, 31))
+        provider = MockYouTubeAnalyticsProvider(_create_synthetic_snapshot())
+        self.assertEqual(provider.get_channel_snapshot(query).subscriber_count, 3500)
+        with self.assertRaises(ValueError):
+            AnalyticsQuery(date(2026, 2, 1), date(2026, 1, 31))
+        with self.assertRaises(ValueError):
+            AnalyticsQuery(date(2026, 1, 1), None)
+
+    def test_canonical_percentage_and_retention_units(self) -> None:
+        """Verify percentage points are canonical and retention points have a stable shape."""
+        video = _create_synthetic_video("units", "Units", 100)
+        video.impressions_ctr = 10.0
+        video.average_percentage_viewed = 65.5
+        video.retention_data = [
+            {"elapsed_percentage": 0.0, "audience_percentage": 100.0},
+            {"elapsed_percentage": 50.0, "audience_percentage": 65.5},
+        ]
+        self.assertEqual(video.impressions_ctr, 10.0)
+        self.assertEqual(video.average_percentage_viewed, 65.5)
+        self.assertEqual(video.retention_data[1]["audience_percentage"], 65.5)
+        with self.assertRaises(ValueError):
+            VideoMetrics(
+                video_id="invalid",
+                title="Invalid",
+                published_at=datetime(2026, 7, 1),
+                duration_seconds=30.0,
+                views=1,
+                is_short=False,
+                is_public=True,
+                impressions_ctr=100.1,
+            )
+        with self.assertRaises(ValueError):
+            VideoMetrics(
+                video_id="invalid_retention",
+                title="Invalid retention",
+                published_at=datetime(2026, 7, 1),
+                duration_seconds=30.0,
+                views=1,
+                is_short=True,
+                is_public=True,
+                retention_data=[{"elapsed_percentage": 50.0, "audience_percentage": 100.1}],
+            )
+
+    def test_markaz_short_classification_policy(self) -> None:
+        """Verify the explicit 60-second Markaz policy and negative-duration validation."""
+        self.assertTrue(classify_is_short(60.0))
+        self.assertFalse(classify_is_short(60.01))
+        with self.assertRaises(ValueError):
+            classify_is_short(-1.0)
+
+    def test_naive_snapshot_timestamp_rejected(self) -> None:
+        """Verify captured_at must be timezone-aware UTC."""
+        with self.assertRaises(ValueError):
+            ChannelSnapshot(
+                captured_at=datetime(2026, 8, 24),
+                subscriber_count=1,
+                public_video_count=0,
+                total_views=0,
+            )
 
     def test_provider_not_configured_behavior(self) -> None:
         """Verify that accessing an unconfigured provider raises AnalyticsProviderNotConfiguredError."""

@@ -151,6 +151,24 @@ Phase 4B defines the clean protocol contract and failure semantics that separate
   - **No credentials, OAuth tokens, API keys, HTTP clients, or network calls** exist in the repository.
   - An offline, deterministic `MockYouTubeAnalyticsProvider` is provided for test verification.
 
+## Phase 4C Contract Hardening
+
+- **Canonical units**: `impressions_ctr`, `average_percentage_viewed`, and retention percentages use percentage points (`10.0` means `10%`, never `0.10`). Retention points have the shape `{"elapsed_percentage": float, "audience_percentage": float}`; both values are between `0.0` and `100.0`.
+- **Reporting scope**: `AnalyticsQuery(start_date, end_date)` optionally identifies an inclusive date range for Analytics metrics. Calls without a query represent current/lifetime public totals. The model does not store scope, so a provider must not mix lifetime public counts with date-scoped Analytics counts in one response.
+- **Channel fields**: `subscriber_count`, `public_video_count`, and `total_views` remain required for backward compatibility. A concrete provider must raise a provider error when required channel statistics cannot be obtained rather than inventing values.
+- **Short classification**: `is_short` follows the deterministic Markaz policy of duration at or below 60 seconds. This is not a YouTube API guarantee; historical platform rules may differ, so a concrete provider must treat the value as Markaz classification and document uncertainty where relevant.
+- **Batch semantics**: `get_video_metrics_batch` preserves requested ID order, omits unknown IDs, and returns duplicate entries for duplicate requested IDs. Service failures raise provider exceptions; missing individual IDs are not represented as `None`.
+- **Timestamp invariant**: `ChannelSnapshot.captured_at` must be timezone-aware UTC. Naive or non-UTC timestamps are rejected.
+
+## Phase 4C Contract Hardening
+
+- **Canonical units**: `impressions_ctr`, `average_percentage_viewed`, and every retention percentage use percentage points (`10.0` means `10%`, never `0.10`). Retention points use `{"elapsed_percentage": float, "audience_percentage": float}` with both values from `0.0` to `100.0`.
+- **Reporting scope**: `AnalyticsQuery(start_date, end_date)` optionally carries an inclusive date range for Analytics metrics. No query represents current/lifetime totals. The existing model does not store scope, so a provider must use one consistent count scope for `views`, `likes`, and `comments` within a response and must not silently mix scopes.
+- **Channel fields**: `subscriber_count`, `public_video_count`, and `total_views` remain required for backward compatibility. A concrete provider must raise a provider error when required values cannot be obtained rather than inventing values.
+- **Short classification**: `is_short` is a Markaz classification, not a YouTube API guarantee. The policy is duration at or below 60 seconds; historical videos and changing platform rules make the result potentially uncertain, so the provider must document any uncertainty rather than claim authoritative platform classification.
+- **Batch semantics**: `get_video_metrics_batch` preserves requested ID order, omits unknown IDs, and returns duplicate entries for duplicate requested IDs. Provider/service failures raise provider exceptions; individual missing videos are not represented as `None` in the returned list.
+- **Timestamps**: `ChannelSnapshot.captured_at` must be timezone-aware UTC. Naive or non-UTC timestamps are invalid.
+
 ## Directory Structure
 - `markaz/` - Main module with clip extraction, rendering, workflow, and content intelligence
 - `tests/` - Unit tests for Markaz functionality and intelligence components

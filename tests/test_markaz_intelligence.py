@@ -9,7 +9,7 @@ from __future__ import annotations
 import subprocess
 import sys
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from markaz.intelligence.models import VideoMetrics, ChannelSnapshot
 from markaz.intelligence.scoring import calculate_video_scores
 from markaz.intelligence.analyzer import (
@@ -547,7 +547,7 @@ class TestMarkazIntelligence(unittest.TestCase):
             duration_seconds=100, views=10, is_short=False, is_public=True
         )
         snapshot = ChannelSnapshot(
-            captured_at=datetime.now(),
+            captured_at=datetime.now(timezone.utc),
             subscriber_count=100,
             public_video_count=1,
             total_views=10,
